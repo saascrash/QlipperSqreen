@@ -4,6 +4,11 @@
 
 set -euo pipefail
 
+if [ "$(id -u)" -ne 0 ]; then
+    echo "This script must be run as root (use sudo)."
+    exit 1
+fi
+
 echo "========================================"
 echo "  QlipperSqreen Uninstaller"
 echo "========================================"
@@ -27,27 +32,27 @@ echo "=== Removing QlipperSqreen services ==="
 
 for svc in fbscreen fbscreen-clear fbscreen-splash; do
     if systemctl is-active "$svc" 2>/dev/null | grep -q active; then
-        sudo systemctl stop "$svc"
+        systemctl stop "$svc"
         echo "Stopped $svc"
     fi
     if systemctl is-enabled "$svc" 2>/dev/null | grep -q enabled; then
-        sudo systemctl disable "$svc" 2>/dev/null || true
+        systemctl disable "$svc" 2>/dev/null || true
         echo "Disabled $svc"
     fi
     if [ -f "/etc/systemd/system/${svc}.service" ]; then
-        sudo rm "/etc/systemd/system/${svc}.service"
+        rm "/etc/systemd/system/${svc}.service"
         echo "Removed ${svc}.service"
     fi
 done
-sudo systemctl daemon-reload
+systemctl daemon-reload
 
 if [ -d /opt/fbscreen ]; then
-    sudo rm -rf /opt/fbscreen
+    rm -rf /opt/fbscreen
     echo "Removed /opt/fbscreen/"
 fi
 
 if [ -f /etc/fbscreen.conf ]; then
-    sudo rm /etc/fbscreen.conf
+    rm /etc/fbscreen.conf
     echo "Removed /etc/fbscreen.conf"
 fi
 
@@ -55,10 +60,11 @@ fi
 echo ""
 echo "=== Restoring OEM services ==="
 
-for svc in makerbase-client; do
-    if systemctl list-unit-files 2>/dev/null | grep -q "$svc"; then
-        sudo systemctl enable "$svc" 2>/dev/null || true
-        echo "Re-enabled $svc"
+for svc in makerbase-client makerbase-client.service; do
+    if systemctl list-unit-files 2>/dev/null | grep -q "makerbase-client"; then
+        systemctl enable makerbase-client.service 2>/dev/null || true
+        echo "Re-enabled makerbase-client"
+        break
     fi
 done
 
@@ -66,7 +72,7 @@ done
 for svc in klipper moonraker; do
     if systemctl list-unit-files 2>/dev/null | grep -q "$svc"; then
         if ! systemctl is-enabled "$svc" 2>/dev/null | grep -q enabled; then
-            sudo systemctl enable "$svc" 2>/dev/null || true
+            systemctl enable "$svc" 2>/dev/null || true
             echo "Re-enabled $svc"
         else
             echo "$svc already enabled"
@@ -76,13 +82,13 @@ done
 
 # --- Re-enable QIDILink ---
 if systemctl list-unit-files 2>/dev/null | grep -q QIDILink-client; then
-    sudo systemctl enable QIDILink-client 2>/dev/null || true
+    systemctl enable QIDILink-client 2>/dev/null || true
     echo "Re-enabled QIDILink-client"
 fi
 
 # --- Re-enable KlipperScreen if present ---
 if systemctl list-unit-files 2>/dev/null | grep -q KlipperScreen; then
-    sudo systemctl enable KlipperScreen 2>/dev/null || true
+    systemctl enable KlipperScreen 2>/dev/null || true
     echo "Re-enabled KlipperScreen"
 fi
 
@@ -105,7 +111,7 @@ if [ -n "$CROWSNEST_CONF" ]; then
     if grep -q 'custom_flags:.*--host 0.0.0.0' "$CROWSNEST_CONF" 2>/dev/null; then
         sed -i 's/custom_flags:.*--host 0.0.0.0/#custom_flags:/' "$CROWSNEST_CONF"
         echo "Reverted crowsnest to localhost-only streaming"
-        sudo systemctl restart crowsnest 2>/dev/null || true
+        systemctl restart crowsnest 2>/dev/null || true
     else
         echo "Crowsnest config unchanged"
     fi
@@ -118,9 +124,10 @@ echo ""
 echo "=== Starting OEM services ==="
 
 for svc in makerbase-client klipper moonraker QIDILink-client; do
-    if systemctl is-enabled "$svc" 2>/dev/null | grep -q enabled; then
-        sudo systemctl start "$svc" 2>/dev/null || true
-        echo "Started $svc"
+    if systemctl list-unit-files 2>/dev/null | grep -q "$svc"; then
+        systemctl enable "$svc" 2>/dev/null || true
+        systemctl start "$svc" 2>/dev/null || true
+        echo "Enabled and started $svc"
     fi
 done
 
