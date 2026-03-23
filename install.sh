@@ -121,13 +121,20 @@ echo ""
 echo "=== Installing dependencies ==="
 
 sudo apt-get update -qq
-sudo apt-get install -y -qq python3-pil python3-evdev 2>/dev/null || true
+sudo apt-get install -y -qq python3-pil python3-evdev python3-websockets 2>/dev/null || true
 
-# Check if websockets is available
-if ! python3 -c "import websockets" 2>/dev/null; then
-    echo "Installing websockets..."
-    sudo pip3 install websockets evdev Pillow 2>/dev/null || pip3 install websockets evdev Pillow
-fi
+# Fallback to pip if apt packages not available
+for mod in websockets evdev PIL; do
+    if ! python3 -c "import $mod" 2>/dev/null; then
+        pkg=$(echo "$mod" | sed 's/PIL/Pillow/')
+        echo "Installing $pkg via pip..."
+        sudo pip3 install --break-system-packages "$pkg" 2>/dev/null || \
+        pip3 install --break-system-packages "$pkg" 2>/dev/null || \
+        sudo pip3 install "$pkg" 2>/dev/null || \
+        pip3 install "$pkg" || \
+        echo "ERROR: Failed to install $pkg"
+    fi
+done
 
 # Verify
 echo "Checking dependencies..."
