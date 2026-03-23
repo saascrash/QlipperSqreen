@@ -6,7 +6,7 @@
 set -euo pipefail
 
 echo "========================================"
-echo "  FBScreen v2 Installer for Qidi Q2"
+echo "  QlipperSqreen Installer for Qidi Q2"
 echo "========================================"
 echo ""
 
@@ -126,7 +126,7 @@ sudo apt-get install -y -qq python3-pil python3-evdev 2>/dev/null || true
 # Check if websockets is available
 if ! python3 -c "import websockets" 2>/dev/null; then
     echo "Installing websockets..."
-    sudo pip3 install websockets 2>/dev/null || pip3 install websockets
+    sudo pip3 install websockets evdev Pillow 2>/dev/null || pip3 install websockets evdev Pillow
 fi
 
 # Verify

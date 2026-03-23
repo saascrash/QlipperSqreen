@@ -13,8 +13,11 @@ sshpass -p 'makerbase' rsync -avz \
     --exclude='__pycache__' --exclude='.git' --exclude='*.pyc' \
     "$SCRIPT_DIR/" "$REMOTE:$REMOTE_DIR/"
 
-# Install service and config
+# Install dependencies and service
 sshpass -p 'makerbase' ssh "$REMOTE" "
+    echo 'makerbase' | sudo -S pip3 install --quiet websockets evdev Pillow 2>/dev/null || \
+    pip3 install --quiet websockets evdev Pillow 2>/dev/null || \
+    echo 'Warning: pip3 install failed — ensure websockets, evdev, Pillow are installed'
     echo 'makerbase' | sudo -S cp $REMOTE_DIR/fbscreen.service /etc/systemd/system/
     if [ ! -f /etc/fbscreen.conf ]; then
         echo 'makerbase' | sudo -S tee /etc/fbscreen.conf > /dev/null << 'EOF'
