@@ -1,0 +1,16 @@
+[Unit]
+Description=FBScreen Boot Splash
+DefaultDependencies=no
+After=local-fs.target
+Before=fbscreen.service
+ConditionPathExists=/opt/fbscreen/splash.bgra
+ConditionPathExists=/dev/fb0
+
+[Service]
+Type=oneshot
+ExecStart=/bin/dd if=/opt/fbscreen/splash.bgra of=/dev/fb0 bs=522240 count=1
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=sysinit.target

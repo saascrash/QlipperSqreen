@@ -1,0 +1,14 @@
+[Unit]
+Description=Clear framebuffer (remove OEM boot splash)
+DefaultDependencies=no
+After=local-fs.target
+Before=fbscreen.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/dd if=/dev/zero of=/dev/fb0 bs=1920 count=272
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=sysinit.target
